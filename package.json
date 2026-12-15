@@ -1,0 +1,12 @@
+{
+  "name": "neuroplasticity-reels-25d",
+  "version": "2.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "render": "node render.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

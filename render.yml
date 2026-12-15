@@ -1,0 +1,67 @@
+name: Render 2.5D Reel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'audio/voiceover.mp3'
+      - 'src/**'
+      - 'render.js'
+      - 'index.html'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Node dependencies & Playwright Chromium
+        run: |
+          npm install
+          npx playwright install chromium --with-deps
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Extract word-level captions via faster-whisper
+        run: |
+          python scripts/extract_captions.py
+
+      - name: Generate procedural SFX library
+        run: |
+          python scripts/generate_sfx.py
+
+      - name: Render 1080x1920 30fps video
+        run: |
+          node render.js
+
+      - name: Upload rendered video artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-reel
+          path: |
+            output.mp4
+            captions.json
+          if-no-files-found: warn
